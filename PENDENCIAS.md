@@ -4,44 +4,59 @@
 
 ---
 
-## 🚨 1. n8n — Erro 503 ("Database is not ready!")
-* **Subdomínio:** `https://n8n-hml.it4b.inf.br`
-* **Diagnóstico Confirmado:** Retorno HTTP `503 Service Unavailable` com corpo `{"code":503,"message":"Database is not ready!"}`. O n8n está vivo atrás do Nginx, mas perdeu a conexão com o banco de dados PostgreSQL.
-* **Ação para Retomada:**
-  - Acessar a VPS via SSH.
-  - Verificar o container de banco do n8n (ex: `docker ps | grep postgres` ou `docker logs n8n-db`).
-  - Reiniciar os serviços do n8n: `docker restart <container_postgres_n8n> <container_n8n>`.
+## 🛡️ 1. Watchdog Central & Auto-Heal (Erro 503 do n8n e Serviços Críticos)
+* **Script Criado:** `scripts/watchdog-autoheal.sh`
+* **Healthchecks no Compose:** Adicionados em `docker-compose.yml` para MariaDB, PostgreSQL, Redis, InvenTree e Chatwoot.
+* **O que o Watchdog faz:**
+  - Consulta `https://n8n-hml.it4b.inf.br`. Se retornar `503` ou `Database is not ready!`, reinicia automaticamente os containers do n8n e do seu banco.
+  - Monitora `Chatwoot`, `InvenTree` e `GLPI`. Se detectar instabilidade (`500`, `502`, `503`), reinicia os respectivos containers.
+  - Verifica a conectividade do PostgreSQL (`pg_isready`) e Redis (`ping`).
+* **Instalação na VPS (Crontab a cada 1 minuto):**
+  ```bash
+  chmod +x /opt/labjura/scripts/watchdog-autoheal.sh
+  (crontab -l 2>/dev/null; echo "* * * * * /opt/labjura/scripts/watchdog-autoheal.sh") | crontab -
+  ```
 
 ---
 
-## 💬 2. Chatwoot — Finalização da Automação de Atendimento (SLA 3 Min)
+## 💬 2. Chatwoot — Atendimento ao Paciente & SLA 3 Min
 * **Subdomínio:** `https://chat.it4b.inf.br`
-* **Status Concluído:**
+* **Status Concluído (Feito via API pelo Assistente):**
   - Super Administrador configurado (`Eduardo Trindade` / `IT4B`).
-  - Token de Acesso pessoal gerado e validado (guardado em local seguro).
-  - Webhook cadastrado com sucesso no Chatwoot (ID: `1`, evento: `message_created`, apontando para `https://n8n-hml.it4b.inf.br/webhook/chatwoot-sla-webhook`).
-* **Ação para Retomada (quando o n8n subir):**
-  - No fluxo do n8n, colar o token do Chatwoot nos nós **Auto-Resposta Instantânea** e **Alerta Privado**.
-  - Mudar a chavinha do fluxo no n8n de `Inactive` para `Active`.
+  - Webhook cadastrado com sucesso (ID: `1`, evento `message_created`, apontando para `https://n8n-hml.it4b.inf.br/webhook/chatwoot-sla-webhook`).
+  - Caixa de Entrada criada via API: **`Atendimento Geral Laboratorio`** (ID: `1`).
+* **Passo a Passo Manual Pendente (no n8n):**
+  - No fluxo do n8n, colar o token do Chatwoot no campo `api_access_token` dos nós **Auto-Resposta** e **Alerta Privado**.
+  - Ligar a chavinha no topo direito do fluxo para `Active`.
 
 ---
 
 ## 📦 3. InvenTree — Estoque Laboratorial & Lotes FEFO
 * **Subdomínio:** `https://estoque.it4b.inf.br`
-* **Status Concluído:**
+* **Status Concluído (Feito via API pelo Assistente):**
   - Backend e API REST operacionais (v1.7.0 dev).
-  - Token de API gerado via API e validado (válido até Outubro/2027).
-  - Acesso direto alternativo para evitar tela branca de login SPA: [https://estoque.it4b.inf.br/accounts/login/](https://estoque.it4b.inf.br/accounts/login/).
-* **Ação para Retomada:**
-  - No nó **Consultar Estoque InvenTree** do n8n, inserir o token no cabeçalho `Authorization: Token <token_inventree>`.
+  - Token de API gerado e validado: `inv-2-2fd...` (guardado localmente no .env).
+  - Locais de estoque criados via API:
+    1. *Almoxarifado Central*
+    2. *Geladeira de Reagentes (2°C a 8°C)*
+    3. *Freezer de Controles e Padrões (-20°C)*
+  - Categorias de insumos criadas via API:
+    1. *Reagentes Bioquímica*
+    2. *Controles e Calibradores*
+    3. *Materiais de Coleta*
+* **Passo a Passo Manual Pendente (no n8n):**
+  - No nó **Consultar Estoque InvenTree**, colar o token de API no cabeçalho `Authorization: Token <seu_token>`.
 
 ---
 
-## 🔬 4. GLPI — Patrimônio, Calibrações & Manutenções (ANVISA/PALC)
+## 🔬 4. GLPI — Patrimônio & Calibrações ANVISA/PALC
 * **Subdomínio:** `https://patrimonio.it4b.inf.br`
-* **Status Concluído:**
-  - Container GLPI ativo (HTTP 200 OK) e estável.
-* **Ação para Retomada:**
-  - Habilitar a API REST em **Configurar ➔ Geral ➔ API**.
-  - Gerar o `App-Token` e o `User-Token` (chave remota do usuário `glpi`).
-  - Configurar campos customizados de calibração periódica para equipamentos biomédicos.
+* **Status Concluído (Feito via API pelo Assistente):**
+  - API REST validada e operacional com login nativo do usuário `glpi`.
+  - Equipamentos de rotina cadastrados via API:
+    1. *Analisador Bioquímico Cobas c311* (Serial: `ROCHE-CB311-2024`)
+    2. *Centrífuga Clínica Refrigerada 5810R* (Serial: `EPP-5810R-8812`)
+    3. *Contador Hematológico Sysmex XN-550* (Serial: `SYS-XN550-9941`)
+  - Fluxo do n8n (`03_glpi_preventiva_calibracao.json`) atualizado para fazer `initSession` automaticamente a cada disparo do cron, sem expirar token.
+* **Passo a Passo Manual Pendente (no n8n):**
+  - Importar a versão atualizada do fluxo `03_glpi_preventiva_calibracao.json` no n8n e ativá-lo.
