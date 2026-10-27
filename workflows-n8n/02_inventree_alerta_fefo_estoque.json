@@ -24,22 +24,13 @@
     {
       "parameters": {
         "method": "GET",
-        "url": "={{ $env.INVENTREE_URL || 'http://inventree-server:8000' }}/api/stock/",
+        "url": "https://estoque.it4b.inf.br/api/stock/",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
             {
               "name": "Authorization",
-              "value": "=Token {{ $env.INVENTREE_API_TOKEN || 'SEU_INVENTREE_TOKEN' }}"
-            }
-          ]
-        },
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "in_stock",
-              "value": "true"
+              "value": "Token {{ $env.INVENTREE_API_TOKEN || 'SEU_INVENTREE_TOKEN' }}"
             }
           ]
         },
