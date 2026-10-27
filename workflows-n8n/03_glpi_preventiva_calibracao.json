@@ -25,8 +25,15 @@
       "parameters": {
         "method": "GET",
         "url": "https://patrimonio.it4b.inf.br/apirest.php/initSession",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Basic Z2xwaTpnbHBp"
+            }
+          ]
+        },
         "options": {}
       },
       "id": "init-glpi-session",
