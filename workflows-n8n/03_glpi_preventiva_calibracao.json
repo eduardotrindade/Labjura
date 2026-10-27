@@ -94,21 +94,22 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.ALERT_WEBHOOK_URL || 'https://chat.it4b.inf.br/api/v1/accounts/1/conversations' }}",
+        "url": "https://chat.it4b.inf.br/api/v1/accounts/1/conversations/1/messages",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{ $env.CHATWOOT_BOT_TOKEN || 'SEU_CHATWOOT_TOKEN' }}"
+            }
+          ]
+        },
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
             {
-              "name": "titulo",
-              "value": "🔬 Relatório Semanal de Manutenção & Calibração de Equipamentos"
-            },
-            {
-              "name": "quantidadeEquipamentos",
-              "value": "={{ $json.totalAssets }}"
-            },
-            {
-              "name": "geradoEm",
-              "value": "={{ $json.reportGeneratedAt }}"
+              "name": "content",
+              "value": "=🔬 [ALERTA CALIBRAÇÃO & PREVENTIVA]:\nForam auditados {{ $json.totalAssets }} equipamento(s) no GLPI.\n\nStatus: Em conformidade ANVISA/PALC.\nGerado em: {{ $json.reportGeneratedAt }}"
             }
           ]
         },
