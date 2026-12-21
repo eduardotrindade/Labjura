@@ -1,0 +1,19 @@
+================================================================================
+HISTORICO - LabJura
+Diretorio: D:\sistemas\sistemas\LabJura
+Atualizado em: 31/10/2026 por OpenCode (DeepSeek V4.1 Flash)
+================================================================================
+
+[31/10/2026] AUDITORIA E MAPEAMENTO INICIAL
+--------------------------------------------------------------------------------
+TIPO: Stack Docker de gestão laboratorial / LegalTech (microsserviços open source orquestrados por n8n)
+STACK: Chatwoot + GLPI + InvenTree + n8n + PostgreSQL multi-instância + Docker Compose
+PORTAS: Chatwoot 3000 | GLPI 8080 | InvenTree 8081 | n8n (VPS)
+COMO RODAR: cp .env.example .env; chmod +x scripts/init-multi-postgres.sh; docker compose up -d
+DEPLOY: DEPLOY_VPS.md: clone em /opt, .env de produção, docker compose up -d. n8n já roda na VPS
+GIT: github.com/eduardotrindade/Labjura @ main
+ESTADO: Definido e documentado (README + ecossistema.md + PENDENCIAS.md). Workflows n8n prontos em workflows-n8n/
+PENDENCIAS: Ver PENDENCIAS.md; Docker não instalado localmente; trocar senhas padrão (glpi/glpi, admin/admin_labjura_2026) em produção
+RISCOS: Credenciais padrão documentadas no README — obrigatório rotacionar antes de expor na internet
+NOTAS: 3 workflows: 01_sla_3min_chatwoot_triagem, 02_inventree_alerta_fefo_estoque, 03_glpi_preventiva_calibracao
+--------------------------------------------------------------------------------

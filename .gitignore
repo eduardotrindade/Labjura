@@ -31,3 +31,16 @@ tmp/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Seguranca automatica
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.zip
