@@ -1,35 +1,28 @@
-# 🧪 LabJura — Stack Integrada de Gestão Laboratorial
+# LabJura
 
-Arquitetura de microsserviços open source para gestão de **Patrimônio/Calibrações (GLPI)**, **Estoque de Reagentes/FEFO (InvenTree)** e **Atendimento ao Paciente com SLA de 3 Minutos (Chatwoot)**, orquestrada via **n8n**.
+**Gestão de operações em laboratório clínico**
 
----
+Três rotinas concentram o trabalho da equipe: priorizar atendimentos, usar reagentes antes do vencimento e programar calibrações. O LabJura conecta os sistemas responsáveis por essas rotinas por meio de fluxos no n8n.
 
-## 🏛️ Visão Geral da Arquitetura
+## Arquitetura funcional
 
-```
-┌────────────────────────────────────────────────────────────────────────┐
-│                          LABORATÓRIO CLÍNICO                           │
-├────────────────────┬─────────────────────────────┬─────────────────────┤
-│ 1. ATENDIMENTO     │ 2. PATRIMÔNIO & CALIBRAÇÃO  │ 3. ESTOQUE & REAGENT│
-│                    │                             │                     │
-│ Chatwoot           │ GLPI                        │ InvenTree           │
-│ Porta :3000        │ Porta :8080                 │ Porta :8081         │
-│ • WhatsApp/Omni    │ • Inventário de Ativos      │ • Controle Lotes    │
-│ • SLA 3 minutos    │ • Calibrações ANVISA/PALC   │ • Validades FEFO    │
-│ • Multiatendentes  │ • Ordens de Manutenção      │ • QR Code Mobile    │
-└────────────────────┴─────────────────────────────┴─────────────────────┘
-                                  ▲
-                                  │ APIs REST / Webhooks
-                                  ▼
-      ┌────────────────────────────────────────────────────────────┐
-      │                 n8n Orquestrador (Na VPS)                  │
-      │  • Auto-resposta instantânea e watchdog de SLA (< 3 min)   │
-      │  • Monitoramento diário de reagentes vencendo (FEFO)       │
-      │  • Alertas preventivos de calibração para eng. clínica     │
-      └────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+  A[Chatwoot] --> D[n8n]
+  B[InvenTree] --> D
+  C[GLPI] --> D
+  D --> E[Triagem e acompanhamento do SLA]
+  D --> F[Alertas de estoque e validade]
+  D --> G[Calibração preventiva]
 ```
 
----
+## Como validar os fluxos
+
+| Rotina | Cenário de teste com dados fictícios | Resultado esperado |
+| --- | --- | --- |
+| Atendimento | Abrir um chamado sem resposta | Acompanhar a meta de três minutos para triagem. |
+| Estoque | Cadastrar dois lotes com validades distintas | Priorizar o lote que vence primeiro, conforme a regra FEFO. |
+| Patrimônio | Simular um equipamento próximo da data de calibração | Sinalizar a necessidade de manutenção preventiva. |
 
 ## 🚀 Como Executar Localmente
 
@@ -48,25 +41,9 @@ cp .env.example .env
 docker compose up -d
 ```
 
-### 4. Acessos Locais
+### 4. Acesso e segurança
 
-| Serviço | URL Local | Credenciais Padrão |
-| :--- | :--- | :--- |
-| **GLPI** | [http://localhost:8080](http://localhost:8080) | Usuário: `glpi` \| Senha: `glpi` |
-| **InvenTree** | [http://localhost:8081](http://localhost:8081) | Usuário: `admin` \| Senha: `admin_labjura_2026` |
-| **Chatwoot** | [http://localhost:3000](http://localhost:3000) | Primeiro acesso cria o usuário Administrador |
-
----
-
-## 🌐 URLs de Produção (VPS com SSL HTTPS)
-
-| Serviço | URL de Produção | Finalidade | Credenciais Iniciais |
-| :--- | :--- | :--- | :--- |
-| **GLPI** | [https://patrimonio.it4b.inf.br](https://patrimonio.it4b.inf.br) | Patrimônio, Equipamentos & Calibração | Usuário: `glpi` \| Senha: `glpi` |
-| **InvenTree** | [https://estoque.it4b.inf.br](https://estoque.it4b.inf.br) | Estoque Laboratorial, Lotes & FEFO | Usuário: `admin` \| Senha: `68ddc58c5ba73f71cbf75b1a` |
-| **Chatwoot** | [https://chat.it4b.inf.br](https://chat.it4b.inf.br) | Atendimento Omnichannel (SLA 3 Min) | Cadastro do Administrador no 1º acesso |
-
----
+Consulte o arquivo de composição para identificar as portas locais. Configure credenciais exclusivas para cada serviço e ambiente em um gerenciador de segredos. Use dados fictícios para validar os [fluxos do n8n](./workflows-n8n). Não inclua dados de pacientes, senhas ou endereços internos em exemplos, capturas ou logs públicos.
 
 ## 📂 Estrutura do Repositório
 
